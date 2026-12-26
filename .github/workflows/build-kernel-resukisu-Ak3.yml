@@ -49,8 +49,8 @@ jobs:
 
       - name: Setup ccache
         run: |
-           mkdir -p "$GITHUB_WORKSPACE/.ccache"
-           echo "CCACHE_DIR=$GITHUB_WORKSPACE/.ccache" >> $GITHUB_ENV
+           mkdir -p /home/runner/.ccache
+           echo "CCACHE_DIR=/home/runner/.ccache" >> "$GITHUB_ENV"
 
       - uses: actions/checkout@v5
 
@@ -121,8 +121,16 @@ jobs:
             ccache -s
           } > "$LOG" 2>&1
 
+          set -e
           set -o pipefail
-          make -j$(nproc --all) ${args} ares_defconfig all 2>&1 | tee -a "$LOG"
+
+          echo "===== Configure Kernel =====" | tee -a "$LOG"
+          make ${args} ares_defconfig 2>&1 | tee -a "$LOG"
+
+          echo "===== Build Kernel (jobs=2) =====" | tee -a "$LOG"
+          make -j2 ${args} all 2>&1 | tee -a "$LOG"
+
+          echo "===== Build completed successfully =====" | tee -a "$LOG"
 
           {
             echo "===== ccache stats (after) ====="
